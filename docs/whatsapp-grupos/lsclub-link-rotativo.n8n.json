@@ -1,0 +1,156 @@
+{
+  "name": "LSCLUB - link rotativo LS9/LS10",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "LINK LSCLUB",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "lsclub",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "lsclub-rotativo"
+    },
+    {
+      "id": "2",
+      "name": "CONFIG",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "evolution_url",
+              "name": "evolution_url",
+              "value": "https://SUA-EVOLUTION",
+              "type": "string"
+            },
+            {
+              "id": "instancia",
+              "name": "instancia",
+              "value": "SUA-INSTANCIA",
+              "type": "string"
+            },
+            {
+              "id": "jid_ls9",
+              "name": "jid_ls9",
+              "value": "ID-DO-LS9@g.us",
+              "type": "string"
+            },
+            {
+              "id": "link_ls9",
+              "name": "link_ls9",
+              "value": "https://chat.whatsapp.com/LINK-LS9",
+              "type": "string"
+            },
+            {
+              "id": "link_ls10",
+              "name": "link_ls10",
+              "value": "https://chat.whatsapp.com/LINK-LS10",
+              "type": "string"
+            },
+            {
+              "id": "limite",
+              "name": "limite",
+              "value": "1000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3",
+      "name": "LOTACAO LS9",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $json.evolution_url }}/group/findGroupInfos/{{ $json.instancia }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "groupJid",
+              "value": "={{ $json.jid_ls9 }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4",
+      "name": "REDIRECIONA",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "respondWith": "redirect",
+        "redirectURL": "={{ (() => { const c = $('CONFIG').first().json; const g = $json; const n = Number(g.size ?? g.participants?.length); return (n > 0 && n < Number(c.limite)) ? c.link_ls9 : c.link_ls10; })() }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "LINK LSCLUB": {
+      "main": [
+        [
+          {
+            "node": "CONFIG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONFIG": {
+      "main": [
+        [
+          {
+            "node": "LOTACAO LS9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LOTACAO LS9": {
+      "main": [
+        [
+          {
+            "node": "REDIRECIONA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
